@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Shoply — Storefront (Next.js)
 
-## Getting Started
+Customer storefront for the Shoply e-commerce system. It talks to the separate
+Express API (`e-commerce-website` repo, `backend/`).
 
-First, run the development server:
+## Stack
+
+Next.js 16 (App Router, TypeScript), Tailwind CSS v4, lucide-react, socket.io-client.
+
+## How it connects to the API
+
+- `/api/*` and `/uploads/*` are proxied to `BACKEND_URL` via `rewrites` in `next.config.ts`,
+  so the browser only talks to this origin (no CORS, relative image paths keep working).
+- Real-time notifications use Socket.IO directly against `NEXT_PUBLIC_SOCKET_URL`.
+  The API's `CLIENT_ORIGIN` must include this site's origin (e.g. `http://localhost:3000`).
+- Auth is a JWT stored in `localStorage` (`auth.token` / `auth.user`), sent as a Bearer header.
+  The cart lives in `localStorage` (`ecom.cart`).
+
+## Setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local   # point BACKEND_URL / NEXT_PUBLIC_SOCKET_URL at the API
+npm install
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Start the API first (`cd backend && npm run dev` in the API repo).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Structure
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+src/app/(shop)/                  customer pages (home, products, cart, checkout, orders, profile, auth)
+src/app/ecommerce-admin/login    staff/admin sign-in
+src/app/ecommerce-admin/(panel)/ admin pages behind the role guard (dashboard, orders, products,
+                                 categories, payment options, accounts, sales history, profile)
+src/components/                  header, footer, product card, toasts/confirm/prompt dialogs, shared UI
+src/components/admin/            admin shell + guard, data table, modal, badges, Chart.js wrapper
+src/lib/                         API client (http.ts, api.ts), auth + cart stores, types, formatting
+src/lib/admin/                   admin API client, role/page access table, admin types
+legacy/                          the previous vanilla JS/HTML frontend, kept for reference only
+```
 
-## Learn More
+Customers and staff have separate sessions (`auth.*` and `admin.auth.*` in localStorage), so
+both can be signed in at once. Which roles can open which admin page lives in
+`src/lib/admin/roles.ts`; the API enforces the same rules server-side.
 
-To learn more about Next.js, take a look at the following resources:
+## Status
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Customer site: ported.
+- Admin panel: ported. `legacy/` can be deleted once you've checked the new panel against it.
