@@ -88,6 +88,20 @@ jobs:
           done
       - name: Pull production settings
         run: npx --yes vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - name: Use public backend URLs from repository variables
+        # Values marked "Sensitive" in Vercel come back from `vercel pull` as a
+        # placeholder, so the two public (non-secret) URLs come from GitHub variables.
+        env:
+          BACKEND_URL: ${{ vars.BACKEND_URL }}
+          NEXT_PUBLIC_SOCKET_URL: ${{ vars.NEXT_PUBLIC_SOCKET_URL }}
+        run: |
+          for v in BACKEND_URL NEXT_PUBLIC_SOCKET_URL; do
+            case "${!v}" in https://*) ;; *) echo "Repository variable $v must be an https:// URL"; exit 1 ;; esac
+          done
+          f=.vercel/.env.production.local
+          touch "$f"
+          sed -i '/^BACKEND_URL=/d;/^NEXT_PUBLIC_SOCKET_URL=/d' "$f"
+          printf 'BACKEND_URL="%s"\nNEXT_PUBLIC_SOCKET_URL="%s"\n' "$BACKEND_URL" "$NEXT_PUBLIC_SOCKET_URL" >> "$f"
       - name: Build
         run: npx --yes vercel@latest build --prod --token="$VERCEL_TOKEN"
       - name: Deploy to production
