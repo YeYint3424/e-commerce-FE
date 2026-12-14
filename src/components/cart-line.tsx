@@ -33,6 +33,7 @@ export function SummaryRows({ totalItems, subtotal, total, format }: { totalItem
       <div className="my-4 border-t border-slate-200 dark:border-neutral-800" />
       <div className="flex justify-between text-base font-bold text-slate-900 dark:text-white">
         <span>Total</span>
+        
         <span>{format(total)}</span>
       </div>
     </>
